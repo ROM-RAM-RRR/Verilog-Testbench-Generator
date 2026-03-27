@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+
+# 数据
+verilog-eval/
+database/
+cache/
+logs/
+output/
+
+# 评测
+eval/full_eval/
+eval/coverage_10samples.json
+
+# 临时
+*.swp
+*~
+.DS_Store
+
+# Claude
+.claude/
