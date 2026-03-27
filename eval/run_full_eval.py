@@ -455,24 +455,87 @@ module tb();
   initial begin
     $display("TB: Testing {rtl_name}");
 '''
+        # 复位序列
+        if has_reset:
+            tb_template += f'''
+    // Reset sequence
+    reset = 1;
+    @(posedge clk);
+    #1;
+    reset = 0;
+    @(posedge clk);
+'''
+        else:
+            # 没有时钟时使用延时
+            tb_template += '''
+    // Small delay for stabilization
+    #10;
+'''
+
+        # 输入激励：遍历多种输入组合
         if test_inputs:
-            for orig_name, safe_name in test_inputs[:3]:
-                tb_template += f'''
+            # 对每个输入进行多样化测试
+            for orig_name, safe_name in test_inputs:
+                # 根据是否有时钟选择合适的时间控制
+                if has_clk:
+                    tb_template += f'''
+    // Test {orig_name}
+    {safe_name} = 0;
+    @(posedge clk);
+    #1;
+    {safe_name} = 1;
+    @(posedge clk);
+    #1;
+    {safe_name} = 0;
+    @(posedge clk);
+'''
+                else:
+                    tb_template += f'''
+    // Test {orig_name}
     {safe_name} = 0;
     #10;
     {safe_name} = 1;
     #10;
+    {safe_name} = 0;
+    #10;
 '''
         else:
             tb_template += '''
+    // No additional inputs to test
     #10;
 '''
 
-        tb_template += '''    #100;
+        # 运行额外周期观察行为
+        if has_clk:
+            tb_template += '''
+        // Run for more cycles to observe behavior
+        repeat(10) @(posedge clk);
+'''
+        else:
+            tb_template += '''
+        // Run for more time to observe behavior
+        #100;
+'''
+
+        tb_template += '''
     $display("TB: Test completed");
     $finish;
   end
 
+  // Monitor outputs (only if there's a clock)
+'''
+        if has_clk:
+            tb_template += '''
+  always @(posedge clk) begin
+    $display("Time=%t", $time);
+  end
+'''
+        else:
+            tb_template += '''
+  // No clock, so no edge-triggered monitoring
+'''
+
+        tb_template += '''
 endmodule
 '''
 
