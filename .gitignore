@@ -20,3 +20,4 @@ eval/coverage_10samples.json
 
 # Claude
 .claude/
+config.json
